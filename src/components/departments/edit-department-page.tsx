@@ -7,21 +7,29 @@ import {
   AlertCircle,
   ArrowLeft,
   Building2,
-  ChevronRight,
   LoaderCircle,
   RefreshCw,
 } from "lucide-react";
 import { ApiClientError } from "@/lib/api/api-client";
 import {
-  getAllActiveFacilities,
+  Breadcrumb,
+  ErrorState,
+  FormActions,
+  FormField,
+  FormSection,
+  LoadingState,
+  PageContainer,
+  PageHeader,
+} from "@/components/shared";
+import {
   getDepartment,
   updateDepartment,
   type Department,
-  type Facility,
 } from "@/lib/api/departments-api";
+import { getAllActiveFacilities, type Facility } from "@/lib/api/facilities-api";
 
 const fieldClassName =
-  "mt-1.5 h-11 w-full rounded-xl border border-[#DCE8E8] bg-[#F8FBFB] px-3 text-sm text-[#263B45] outline-none transition focus:border-[#397B8C] focus:bg-white focus:ring-2 focus:ring-[#397B8C]/10 disabled:cursor-not-allowed disabled:opacity-65";
+  "h-11 w-full rounded-xl border border-[#DCE8E8] bg-[#F8FBFB] px-3 text-sm text-[#263B45] outline-none transition focus:border-[#397B8C] focus:bg-white focus:ring-2 focus:ring-[#397B8C]/10 disabled:cursor-not-allowed disabled:opacity-65";
 
 type FieldErrors = Partial<Record<"name" | "description", string>>;
 
@@ -62,15 +70,19 @@ function fieldErrorsFromApi(error: unknown): FieldErrors {
 
 function EditSkeleton() {
   return (
-    <div className="space-y-5" aria-label="Đang tải thông tin khoa/phòng">
-      <div className="h-4 w-64 animate-pulse rounded bg-[#DDEFEA]" />
-      <div className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-7">
-        <div className="h-5 w-56 animate-pulse rounded bg-[#E4EDF6]" />
-        <div className="mt-6 h-11 animate-pulse rounded-xl bg-[#DDEFEA]" />
-        <div className="mt-5 h-11 animate-pulse rounded-xl bg-[#DDEFEA]" />
-        <div className="mt-5 h-32 animate-pulse rounded-xl bg-[#E4EDF6]" />
-      </div>
-    </div>
+    <PageContainer>
+      <LoadingState label="Đang tải thông tin khoa/phòng...">
+        <div className="space-y-5">
+          <div className="h-4 w-64 animate-pulse rounded bg-[#DDEFEA]" />
+          <div className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-7">
+            <div className="h-5 w-56 animate-pulse rounded bg-[#E4EDF6]" />
+            <div className="mt-6 h-11 animate-pulse rounded-xl bg-[#DDEFEA]" />
+            <div className="mt-5 h-11 animate-pulse rounded-xl bg-[#DDEFEA]" />
+            <div className="mt-5 h-32 animate-pulse rounded-xl bg-[#E4EDF6]" />
+          </div>
+        </div>
+      </LoadingState>
+    </PageContainer>
   );
 }
 
@@ -241,128 +253,92 @@ export function EditDepartmentPage({ id }: { id: string }) {
 
   if (!department || departmentError) {
     return (
-      <div className="space-y-5">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex items-center gap-1.5 text-xs text-[#82949A]"
-        >
-          <Link href="/dashboard" className="hover:text-[#397B8C]">
-            Dashboard
-          </Link>
-          <ChevronRight aria-hidden="true" size={13} />
-          <Link href="/departments" className="hover:text-[#397B8C]">
-            Khoa phòng
-          </Link>
-          <ChevronRight aria-hidden="true" size={13} />
-          <span aria-current="page" className="font-medium text-[#397B8C]">
-            Chỉnh sửa khoa/phòng
-          </span>
-        </nav>
-        <section
-          role={departmentNotFound ? "status" : "alert"}
-          className="flex flex-col items-center rounded-2xl border border-[#DCE8E8] bg-white px-5 py-12 text-center shadow-[0_8px_24px_rgba(38,59,69,0.05)]"
-        >
-          <span className="flex size-12 items-center justify-center rounded-full bg-[#fff0f1] text-[#d85f66]">
-            <AlertCircle aria-hidden="true" size={21} />
-          </span>
-          <h1 className="mt-3 text-base font-semibold text-[#263B45]">
-            {departmentNotFound
-              ? "Không tìm thấy khoa/phòng"
-              : "Không thể tải khoa/phòng"}
-          </h1>
-          <p className="mt-1 max-w-lg text-sm leading-6 text-[#617780]">
-            {departmentError ?? "Không tìm thấy khoa/phòng cần chỉnh sửa."}
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            {!departmentNotFound && (
-              <button
-                type="button"
-                onClick={retryDepartment}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#397B8C] px-4 text-sm font-semibold text-white hover:bg-[#2F6878]"
-              >
-                <RefreshCw aria-hidden="true" size={15} />
-                Thử tải lại
-              </button>
-            )}
+      <PageContainer>
+        <Breadcrumb
+          items={[
+            { label: "Dashboard", href: "/dashboard" },
+            { label: "Khoa phòng", href: "/departments" },
+            { label: "Chỉnh sửa khoa/phòng" },
+          ]}
+        />
+        {departmentNotFound ? (
+          <section
+            role="status"
+            className="flex flex-col items-center rounded-2xl border border-[#DCE8E8] bg-white px-5 py-12 text-center shadow-[0_8px_24px_rgba(38,59,69,0.05)]"
+          >
+            <span className="flex size-12 items-center justify-center rounded-full bg-[#E4EDF6] text-[#397B8C]">
+              <AlertCircle aria-hidden="true" size={21} />
+            </span>
+            <h1 className="mt-3 text-base font-semibold text-[#263B45]">
+              Không tìm thấy khoa/phòng
+            </h1>
+            <p className="mt-1 max-w-lg text-sm leading-6 text-[#617780]">
+              {departmentError ?? "Không tìm thấy khoa/phòng cần chỉnh sửa."}
+            </p>
             <Link
-              href={
-                departmentNotFound
-                  ? "/departments"
-                  : `/departments/${encodeURIComponent(id)}`
-              }
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] hover:bg-[#F1F5F6]"
+              href="/departments"
+              className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] hover:bg-[#F1F5F6]"
             >
               <ArrowLeft aria-hidden="true" size={15} />
-              {departmentNotFound ? "Quay lại danh sách" : "Quay lại chi tiết"}
+              Quay lại danh sách
             </Link>
-          </div>
-        </section>
-      </div>
+          </section>
+        ) : (
+          <ErrorState
+            title="Không thể tải khoa/phòng"
+            description={departmentError ?? "Đã xảy ra lỗi khi tải khoa/phòng."}
+            onRetry={retryDepartment}
+            retryLabel="Thử tải lại"
+            actions={
+              <Link
+                href={`/departments/${encodeURIComponent(id)}`}
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] hover:bg-[#F1F5F6]"
+              >
+                <ArrowLeft aria-hidden="true" size={15} />
+                Quay lại chi tiết
+              </Link>
+            }
+          />
+        )}
+      </PageContainer>
     );
   }
 
   return (
-    <div className="space-y-5 pb-8">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-1.5 text-xs text-[#82949A]"
+    <PageContainer>
+      <Breadcrumb
+        items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Khoa phòng", href: "/departments" },
+          {
+            label: "Chi tiết khoa phòng",
+            href: `/departments/${encodeURIComponent(id)}`,
+          },
+          { label: "Chỉnh sửa khoa/phòng" },
+        ]}
+      />
+
+      <PageHeader
+        eyebrow="Quản trị hệ thống"
+        title="Chỉnh sửa khoa/phòng"
+        description={`Cập nhật tên và mô tả của ${department.name}.`}
+        actions={
+          <Link
+            href={`/departments/${encodeURIComponent(id)}`}
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] hover:bg-[#F1F5F6] sm:self-auto"
+          >
+            <ArrowLeft aria-hidden="true" size={16} />
+            Quay lại chi tiết
+          </Link>
+        }
+      />
+
+      <FormSection
+        title="Thông tin khoa/phòng"
+        description="Cơ sở trực thuộc được giữ nguyên theo dữ liệu hiện tại"
+        icon={Building2}
+        contentClassName="!p-0"
       >
-        <Link href="/dashboard" className="hover:text-[#397B8C]">
-          Dashboard
-        </Link>
-        <ChevronRight aria-hidden="true" size={13} />
-        <Link href="/departments" className="hover:text-[#397B8C]">
-          Khoa phòng
-        </Link>
-        <ChevronRight aria-hidden="true" size={13} />
-        <Link
-          href={`/departments/${encodeURIComponent(id)}`}
-          className="hover:text-[#397B8C]"
-        >
-          Chi tiết khoa phòng
-        </Link>
-        <ChevronRight aria-hidden="true" size={13} />
-        <span aria-current="page" className="font-medium text-[#397B8C]">
-          Chỉnh sửa khoa/phòng
-        </span>
-      </nav>
-
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#397B8C]">
-            Quản trị hệ thống
-          </p>
-          <h1 className="text-[22px] font-semibold tracking-tight text-[#263B45] sm:text-[26px]">
-            Chỉnh sửa khoa/phòng
-          </h1>
-          <p className="mt-1 text-sm leading-6 text-[#617780]">
-            Cập nhật tên và mô tả của {department.name}.
-          </p>
-        </div>
-        <Link
-          href={`/departments/${encodeURIComponent(id)}`}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] hover:bg-[#F1F5F6] sm:self-auto"
-        >
-          <ArrowLeft aria-hidden="true" size={16} />
-          Quay lại chi tiết
-        </Link>
-      </header>
-
-      <section className="overflow-hidden rounded-2xl border border-[#DCE8E8] bg-white shadow-[0_8px_24px_rgba(38,59,69,0.05)]">
-        <div className="flex items-center gap-3 border-b border-[#EDF2F2] px-5 py-4 sm:px-7">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-[#DDEFEA] text-[#397B8C]">
-            <Building2 aria-hidden="true" size={19} />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold text-[#263B45]">
-              Thông tin khoa/phòng
-            </h2>
-            <p className="mt-0.5 text-xs text-[#617780]">
-              Cơ sở trực thuộc được giữ nguyên theo dữ liệu hiện tại
-            </p>
-          </div>
-        </div>
-
         <form onSubmit={handleSubmit} noValidate>
           <div className="grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-7 sm:py-6">
             <div className="sm:col-span-2">
@@ -416,92 +392,62 @@ export function EditDepartmentPage({ id }: { id: string }) {
               )}
             </div>
 
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="department-name"
-                className="text-xs font-semibold text-[#263B45]"
-              >
-                Tên khoa/phòng <span className="text-[#d85f66]">*</span>
-              </label>
-              <input
-                id="department-name"
-                name="name"
-                type="text"
-                required
-                maxLength={150}
-                value={name}
-                disabled={submitting}
-                aria-invalid={Boolean(fieldErrors.name)}
-                aria-describedby={
-                  fieldErrors.name ? "department-name-error" : undefined
-                }
-                onChange={(event) => {
-                  setName(event.target.value);
-                  clearFieldError("name");
-                }}
-                className={fieldClassName}
-              />
-              <div className="mt-1.5 flex items-start justify-between gap-3">
-                {fieldErrors.name ? (
-                  <p
-                    id="department-name-error"
-                    role="alert"
-                    className="text-xs font-medium text-[#d85f66]"
-                  >
-                    {fieldErrors.name}
-                  </p>
-                ) : (
-                  <span />
-                )}
-                <span className="shrink-0 text-[11px] text-[#82949A]">
+            <FormField
+              id="department-name"
+              label="Tên khoa/phòng"
+              required
+              error={fieldErrors.name}
+              helperText={
+                <span className="block text-right text-[11px] text-[#82949A]">
                   {name.length}/150
                 </span>
-              </div>
-            </div>
+              }
+              className="sm:col-span-2"
+            >
+              {(controlProps) => (
+                <input
+                  {...controlProps}
+                  name="name"
+                  type="text"
+                  maxLength={150}
+                  value={name}
+                  disabled={submitting}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    clearFieldError("name");
+                  }}
+                  className={fieldClassName}
+                />
+              )}
+            </FormField>
 
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="department-description"
-                className="text-xs font-semibold text-[#263B45]"
-              >
-                Mô tả
-              </label>
-              <textarea
-                id="department-description"
-                name="description"
-                maxLength={500}
-                rows={5}
-                value={description}
-                disabled={submitting}
-                aria-invalid={Boolean(fieldErrors.description)}
-                aria-describedby={
-                  fieldErrors.description
-                    ? "department-description-error"
-                    : undefined
-                }
-                onChange={(event) => {
-                  setDescription(event.target.value);
-                  clearFieldError("description");
-                }}
-                className={`${fieldClassName} h-auto min-h-28 resize-y py-3 leading-6`}
-              />
-              <div className="mt-1.5 flex items-start justify-between gap-3">
-                {fieldErrors.description ? (
-                  <p
-                    id="department-description-error"
-                    role="alert"
-                    className="text-xs font-medium text-[#d85f66]"
-                  >
-                    {fieldErrors.description}
-                  </p>
-                ) : (
-                  <span />
-                )}
-                <span className="shrink-0 text-[11px] text-[#82949A]">
+            <FormField
+              id="department-description"
+              label="Mô tả"
+              error={fieldErrors.description}
+              helperText={
+                <span className="block text-right text-[11px] text-[#82949A]">
                   {description.length}/500
                 </span>
-              </div>
-            </div>
+              }
+              className="sm:col-span-2"
+            >
+              {(controlProps) => (
+                <textarea
+                  {...controlProps}
+                  name="description"
+                  maxLength={500}
+                  rows={5}
+                  value={description}
+                  disabled={submitting}
+                  onChange={(event) => {
+                    setDescription(event.target.value);
+                    clearFieldError("description");
+                  }}
+                  className={`${fieldClassName} h-auto min-h-28 resize-y py-3 leading-6`}
+                />
+              )}
+            </FormField>
 
             {submitError && (
               <div
@@ -518,7 +464,7 @@ export function EditDepartmentPage({ id }: { id: string }) {
             )}
           </div>
 
-          <div className="flex flex-col-reverse gap-2 border-t border-[#EDF2F2] bg-[#F8FBFB] px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
+          <FormActions className="bg-[#F8FBFB]">
             <button
               type="button"
               disabled={submitting}
@@ -545,9 +491,9 @@ export function EditDepartmentPage({ id }: { id: string }) {
                 "Lưu thay đổi"
               )}
             </button>
-          </div>
+          </FormActions>
         </form>
-      </section>
-    </div>
+      </FormSection>
+    </PageContainer>
   );
 }

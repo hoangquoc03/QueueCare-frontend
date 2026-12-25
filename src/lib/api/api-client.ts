@@ -15,6 +15,10 @@ export class ApiClientError extends Error {
   }
 }
 
+type ApiRequestInit = RequestInit & {
+  expectedStatus?: number;
+};
+
 function isErrorEnvelope(value: unknown): value is ApiErrorEnvelope {
   return (
     typeof value === "object" &&
@@ -28,18 +32,19 @@ function isErrorEnvelope(value: unknown): value is ApiErrorEnvelope {
 
 export async function apiRequest<T>(
   path: string,
-  init: RequestInit = {},
+  init: ApiRequestInit = {},
 ): Promise<ApiEnvelope<T>> {
-  const headers = new Headers(init.headers);
+  const { expectedStatus, ...requestInit } = init;
+  const headers = new Headers(requestInit.headers);
   headers.set("Accept", "application/json");
-  if (init.body) {
+  if (requestInit.body) {
     headers.set("Content-Type", "application/json");
   }
 
   let response: Response;
   try {
     response = await fetch(path, {
-      ...init,
+      ...requestInit,
       cache: "no-store",
       credentials: "same-origin",
       headers,
@@ -48,6 +53,17 @@ export async function apiRequest<T>(
     throw new ApiClientError(
       "Không thể kết nối đến dịch vụ QUEUECARE. Vui lòng kiểm tra kết nối mạng và thử lại.",
       0,
+    );
+  }
+
+  if (
+    response.ok &&
+    expectedStatus !== undefined &&
+    response.status !== expectedStatus
+  ) {
+    throw new ApiClientError(
+      `Dịch vụ QUEUECARE trả về HTTP ${response.status}, trong khi yêu cầu HTTP ${expectedStatus}.`,
+      502,
     );
   }
 

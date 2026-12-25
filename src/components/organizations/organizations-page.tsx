@@ -2,8 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AlertCircle, ChevronRight, Plus, RefreshCw } from "lucide-react";
+import { AlertCircle, Plus, RefreshCw } from "lucide-react";
 import { ApiClientError } from "@/lib/api/api-client";
+import {
+  Breadcrumb,
+  ErrorState,
+  LoadingState,
+  PageContainer,
+  PageHeader,
+  Toast,
+} from "@/components/shared";
 import {
   getOrganizations,
   type Organization,
@@ -48,6 +56,20 @@ export function OrganizationsPage() {
   const [pageSize, setPageSize] = useState(10);
   const sort = "name,asc" as const;
   const [retryKey, setRetryKey] = useState(0);
+  const [successMessage, setSuccessMessage] = useState("");
+
+  useEffect(() => {
+    const notice = new URLSearchParams(window.location.search).get("notice");
+    if (notice === "organization-deactivated") {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.delete("notice");
+      window.history.replaceState({}, "", nextUrl);
+      window.setTimeout(
+        () => setSuccessMessage("Vô hiệu hóa tổ chức thành công."),
+        0,
+      );
+    }
+  }, []);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -130,45 +152,35 @@ export function OrganizationsPage() {
   }
 
   return (
-    <div className="space-y-5 pb-8">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-1.5 text-xs text-[#82949A]"
-      >
-        <Link
-          href="/dashboard"
-          className="transition-colors hover:text-[#397B8C]"
-        >
-          Dashboard
-        </Link>
-        <ChevronRight aria-hidden="true" size={13} />
-        <span>Quản trị hệ thống</span>
-        <ChevronRight aria-hidden="true" size={13} />
-        <span aria-current="page" className="font-medium text-[#397B8C]">
-          Tổ chức
-        </span>
-      </nav>
+    <PageContainer>
+      <Breadcrumb
+        items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Quản trị hệ thống" },
+          { label: "Tổ chức" },
+        ]}
+      />
 
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#397B8C]">
-            Quản trị hệ thống
-          </p>
-          <h1 className="text-[22px] font-semibold tracking-tight text-[#263B45] sm:text-[26px]">
-            Quản lý Tổ chức
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-[#617780]">
-            Quản lý các tổ chức và đơn vị vận hành trong hệ thống QUEUECARE.
-          </p>
-        </div>
-        <Link
-          href="/organizations/new"
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#397B8C] px-4 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(57,123,140,0.18)] transition-colors hover:bg-[#2F6878] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#397B8C]"
-        >
-          <Plus aria-hidden="true" size={17} />
-          Thêm tổ chức
-        </Link>
-      </header>
+      <PageHeader
+        eyebrow="Quản trị hệ thống"
+        title="Quản lý Tổ chức"
+        description="Quản lý các tổ chức và đơn vị vận hành trong hệ thống QUEUECARE."
+        actions={
+          <Link
+            href="/organizations/new"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#397B8C] px-4 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(57,123,140,0.18)] transition-colors hover:bg-[#2F6878] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#397B8C]"
+          >
+            <Plus aria-hidden="true" size={17} />
+            Thêm tổ chức
+          </Link>
+        }
+      />
+
+      <Toast
+        open={Boolean(successMessage)}
+        message={successMessage}
+        onDismiss={() => setSuccessMessage("")}
+      />
 
       <OrganizationStats totalActive={totalActive} loading={statsLoading} />
       {statsError && (
@@ -228,30 +240,17 @@ export function OrganizationsPage() {
         </div>
 
         {listError ? (
-          <div
-            role="alert"
-            className="flex flex-col items-center border-t border-[#EDF2F2] px-5 py-12 text-center"
-          >
-            <span className="flex size-11 items-center justify-center rounded-full bg-[#fff0f1] text-[#d85f66]">
-              <AlertCircle aria-hidden="true" size={20} />
-            </span>
-            <h3 className="mt-3 text-sm font-semibold text-[#263B45]">
-              Không thể tải danh sách tổ chức
-            </h3>
-            <p className="mt-1 max-w-lg text-xs leading-5 text-[#617780]">
-              {listError}
-            </p>
-            <button
-              type="button"
-              onClick={retry}
-              className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-[#397B8C] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2F6878]"
-            >
-              <RefreshCw aria-hidden="true" size={14} />
-              Thử lại
-            </button>
-          </div>
+          <ErrorState
+            title="Không thể tải danh sách tổ chức"
+            description={listError}
+            onRetry={retry}
+            retryLabel="Thử lại"
+            className="rounded-none border-x-0 border-b-0 border-t border-[#EDF2F2] shadow-none"
+          />
         ) : loading && organizations.length === 0 ? (
-          <TableCardSkeleton />
+          <LoadingState label="Đang tải danh sách tổ chức...">
+            <TableCardSkeleton />
+          </LoadingState>
         ) : (
           <OrganizationsTable
             organizations={organizations}
@@ -282,6 +281,6 @@ export function OrganizationsPage() {
           />
         )}
       </section>
-    </div>
+    </PageContainer>
   );
 }

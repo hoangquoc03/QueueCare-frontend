@@ -7,10 +7,8 @@ import {
   AlertCircle,
   ArrowLeft,
   Building2,
-  ChevronRight,
   ClipboardList,
   CircleOff,
-  LoaderCircle,
   Mail,
   MapPin,
   Pencil,
@@ -20,12 +18,20 @@ import {
 import { ApiClientError } from "@/lib/api/api-client";
 import {
   deactivateDepartment,
-  getAllActiveFacilities,
   getDepartment,
   type Department,
-  type Facility,
 } from "@/lib/api/departments-api";
+import { getAllActiveFacilities, type Facility } from "@/lib/api/facilities-api";
 import { DepartmentStatusBadge } from "@/components/departments/department-status-badge";
+import {
+  Breadcrumb,
+  ConfirmDialog,
+  ErrorState,
+  FormSection,
+  LoadingState,
+  PageContainer,
+  PageHeader,
+} from "@/components/shared";
 
 function messageFromError(error: unknown) {
   return error instanceof ApiClientError
@@ -70,156 +76,38 @@ function deactivateErrorMessage(error: unknown) {
   return error.message;
 }
 
-function DeactivateDialog({
-  departmentName,
-  error,
-  loading,
-  onCancel,
-  onConfirm,
-}: {
-  departmentName: string;
-  error: string | null;
-  loading: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#263B45]/40 p-4">
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="deactivate-department-title"
-        aria-describedby="deactivate-department-description"
-        className="w-full max-w-[480px] rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_20px_60px_rgba(38,59,69,0.2)] sm:p-6"
-      >
-        <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#fff0e8] text-[#c66b43]">
-            <CircleOff aria-hidden="true" size={19} />
-          </span>
-          <div>
-            <h2
-              id="deactivate-department-title"
-              className="text-base font-semibold text-[#263B45]"
-            >
-              Vô hiệu hóa khoa/phòng?
-            </h2>
-            <p
-              id="deactivate-department-description"
-              className="mt-2 text-sm leading-6 text-[#617780]"
-            >
-              Bạn có chắc chắn muốn vô hiệu hóa khoa/phòng{" "}
-              <span className="font-semibold text-[#263B45]">
-                {departmentName}
-              </span>{" "}
-              không? Sau khi vô hiệu hóa, khoa/phòng sẽ không còn xuất hiện
-              trong danh sách khoa/phòng đang hoạt động.
-            </p>
-          </div>
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 flex items-start gap-2 rounded-xl border border-[#f1d8d8] bg-[#fff8f8] px-3 py-2.5 text-sm leading-5 text-[#9A5A5A]"
-          >
-            <AlertCircle
-              aria-hidden="true"
-              size={17}
-              className="mt-0.5 shrink-0"
-            />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={onCancel}
-            className="inline-flex h-10 items-center justify-center rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-medium text-[#617780] transition-colors hover:bg-[#F1F5F6] disabled:cursor-not-allowed disabled:opacity-55"
-          >
-            Hủy
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={onConfirm}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#B95D45] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#A64F3A] disabled:cursor-not-allowed disabled:opacity-55"
-          >
-            {loading ? (
-              <>
-                <LoaderCircle
-                  aria-hidden="true"
-                  size={16}
-                  className="animate-spin"
-                />
-                Đang xử lý...
-              </>
-            ) : (
-              "Xác nhận vô hiệu hóa"
-            )}
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-}
-
 function DetailSkeleton() {
   return (
-    <div className="space-y-5" aria-label="Đang tải chi tiết khoa/phòng">
-      <div className="h-4 w-64 animate-pulse rounded bg-[#DDEFEA]" />
-      <div className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-7">
-        <div className="h-4 w-28 animate-pulse rounded bg-[#E4EDF6]" />
-        <div className="mt-3 h-8 w-64 max-w-full animate-pulse rounded bg-[#DDEFEA]" />
-        <div className="mt-7 grid gap-5 sm:grid-cols-2">
-          {Array.from({ length: 6 }, (_, index) => (
-            <div key={index} className="space-y-2">
-              <div className="h-3 w-24 animate-pulse rounded bg-[#E4EDF6]" />
-              <div className="h-4 w-full animate-pulse rounded bg-[#DDEFEA]" />
+    <PageContainer>
+      <LoadingState label="Đang tải chi tiết khoa/phòng...">
+        <div className="space-y-5">
+          <div className="h-4 w-64 animate-pulse rounded bg-[#DDEFEA]" />
+          <div className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-7">
+            <div className="h-4 w-28 animate-pulse rounded bg-[#E4EDF6]" />
+            <div className="mt-3 h-8 w-64 max-w-full animate-pulse rounded bg-[#DDEFEA]" />
+            <div className="mt-7 grid gap-5 sm:grid-cols-2">
+              {Array.from({ length: 6 }, (_, index) => (
+                <div key={index} className="space-y-2">
+                  <div className="h-3 w-24 animate-pulse rounded bg-[#E4EDF6]" />
+                  <div className="h-4 w-full animate-pulse rounded bg-[#DDEFEA]" />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
-      <div className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-7">
-        <div className="h-5 w-48 animate-pulse rounded bg-[#E4EDF6]" />
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className="space-y-2">
-              <div className="h-3 w-20 animate-pulse rounded bg-[#E4EDF6]" />
-              <div className="h-4 w-full animate-pulse rounded bg-[#DDEFEA]" />
+          </div>
+          <div className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-7">
+            <div className="h-5 w-48 animate-pulse rounded bg-[#E4EDF6]" />
+            <div className="mt-5 grid gap-5 sm:grid-cols-2">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div key={index} className="space-y-2">
+                  <div className="h-3 w-20 animate-pulse rounded bg-[#E4EDF6]" />
+                  <div className="h-4 w-full animate-pulse rounded bg-[#DDEFEA]" />
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function Breadcrumbs() {
-  return (
-    <nav
-      aria-label="Breadcrumb"
-      className="flex flex-wrap items-center gap-1.5 text-xs text-[#82949A]"
-    >
-      <Link
-        href="/dashboard"
-        className="transition-colors hover:text-[#397B8C]"
-      >
-        Dashboard
-      </Link>
-      <ChevronRight aria-hidden="true" size={13} />
-      <Link
-        href="/departments"
-        className="transition-colors hover:text-[#397B8C]"
-      >
-        Khoa phòng
-      </Link>
-      <ChevronRight aria-hidden="true" size={13} />
-      <span aria-current="page" className="font-medium text-[#397B8C]">
-        Chi tiết khoa phòng
-      </span>
-    </nav>
+      </LoadingState>
+    </PageContainer>
   );
 }
 
@@ -239,60 +127,6 @@ function InfoField({
         {value}
       </dd>
     </div>
-  );
-}
-
-function RequestError({
-  message,
-  notFound,
-  onRetry,
-}: {
-  message: string;
-  notFound: boolean;
-  onRetry: () => void;
-}) {
-  return (
-    <section
-      role={notFound ? "status" : "alert"}
-      className="flex flex-col items-center rounded-2xl border border-[#DCE8E8] bg-white px-5 py-12 text-center shadow-[0_8px_24px_rgba(38,59,69,0.05)]"
-    >
-      <span
-        className={`flex size-12 items-center justify-center rounded-full ${
-          notFound
-            ? "bg-[#E4EDF6] text-[#397B8C]"
-            : "bg-[#fff0f1] text-[#d85f66]"
-        }`}
-      >
-        <AlertCircle aria-hidden="true" size={21} />
-      </span>
-      <h2 className="mt-3 text-base font-semibold text-[#263B45]">
-        {notFound
-          ? "Không tìm thấy khoa/phòng"
-          : "Không thể tải chi tiết khoa/phòng"}
-      </h2>
-      <p className="mt-1 max-w-lg text-sm leading-6 text-[#617780]">
-        {message}
-      </p>
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-        {!notFound && (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#397B8C] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2F6878]"
-          >
-            <RefreshCw aria-hidden="true" size={15} />
-            Thử tải lại
-          </button>
-        )}
-        <Link
-          href="/departments"
-          className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] transition-colors hover:bg-[#F1F5F6]"
-        >
-          <ArrowLeft aria-hidden="true" size={15} />
-          Quay lại danh sách
-        </Link>
-      </div>
-    </section>
   );
 }
 
@@ -427,80 +261,121 @@ export function DepartmentDetailPage({ id }: { id: string }) {
 
   if (!department || departmentError) {
     return (
-      <div className="space-y-5">
-        <Breadcrumbs />
-        <RequestError
-          message={departmentError ?? "Không tìm thấy khoa/phòng yêu cầu."}
-          notFound={departmentNotFound}
-          onRetry={retryDepartment}
+      <PageContainer>
+        <Breadcrumb
+          items={[
+            { label: "Dashboard", href: "/dashboard" },
+            { label: "Khoa phòng", href: "/departments" },
+            { label: "Chi tiết khoa phòng" },
+          ]}
         />
-      </div>
+        {departmentNotFound ? (
+          <section
+            role="status"
+            className="flex flex-col items-center rounded-2xl border border-[#DCE8E8] bg-white px-5 py-12 text-center shadow-[0_8px_24px_rgba(38,59,69,0.05)]"
+          >
+            <span className="flex size-12 items-center justify-center rounded-full bg-[#E4EDF6] text-[#397B8C]">
+              <AlertCircle aria-hidden="true" size={21} />
+            </span>
+            <h2 className="mt-3 text-base font-semibold text-[#263B45]">
+              Không tìm thấy khoa/phòng
+            </h2>
+            <p className="mt-1 max-w-lg text-sm leading-6 text-[#617780]">
+              {departmentError ?? "Không tìm thấy khoa/phòng yêu cầu."}
+            </p>
+            <Link
+              href="/departments"
+              className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] transition-colors hover:bg-[#F1F5F6]"
+            >
+              <ArrowLeft aria-hidden="true" size={15} />
+              Quay lại danh sách
+            </Link>
+          </section>
+        ) : (
+          <ErrorState
+            title="Không thể tải chi tiết khoa/phòng"
+            description={
+              departmentError ?? "Đã xảy ra lỗi khi tải dữ liệu. Vui lòng thử lại."
+            }
+            onRetry={retryDepartment}
+            retryLabel="Thử tải lại"
+            actions={
+              <Link
+                href="/departments"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] transition-colors hover:bg-[#F1F5F6]"
+              >
+                <ArrowLeft aria-hidden="true" size={15} />
+                Quay lại danh sách
+              </Link>
+            }
+          />
+        )}
+      </PageContainer>
     );
   }
 
   return (
-    <div className="space-y-5 pb-8">
-      <Breadcrumbs />
+    <PageContainer>
+      <Breadcrumb
+        items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Khoa phòng", href: "/departments" },
+          { label: "Chi tiết khoa phòng" },
+        ]}
+      />
 
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#397B8C]">
-            Thông tin khoa/phòng
-          </p>
-          <h1 className="text-[22px] font-semibold tracking-tight text-[#263B45] sm:text-[26px]">
-            Chi tiết khoa/phòng
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <h2 className="break-words text-base font-semibold text-[#285766]">
-              {department.name}
-            </h2>
-            <DepartmentStatusBadge status={department.status} />
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
-          {department.status === "ACTIVE" && (
-            <button
-              type="button"
-              onClick={openDeactivateDialog}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#efd2c7] bg-[#fff8f4] px-4 text-sm font-semibold text-[#A64F3A] transition-colors hover:bg-[#ffede4]"
+      <PageHeader
+        eyebrow="Thông tin khoa/phòng"
+        title={
+          <>
+            <span className="block">Chi tiết khoa/phòng</span>
+            <span className="mt-2 flex flex-wrap items-center gap-2 text-base font-semibold text-[#285766]">
+              <span className="break-words">{department.name}</span>
+              <DepartmentStatusBadge status={department.status} />
+            </span>
+          </>
+        }
+        description="Dữ liệu chi tiết từ hệ thống"
+        actions={
+          <>
+            {department.status === "ACTIVE" && (
+              <button
+                type="button"
+                onClick={openDeactivateDialog}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#efd2c7] bg-[#fff8f4] px-4 text-sm font-semibold text-[#A64F3A] transition-colors hover:bg-[#ffede4]"
+              >
+                <CircleOff aria-hidden="true" size={15} />
+                Vô hiệu hóa
+              </button>
+            )}
+            <Link
+              href={`/departments/${encodeURIComponent(department.id)}/edit`}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#397B8C] px-4 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(57,123,140,0.18)] transition-colors hover:bg-[#2F6878]"
             >
-              <CircleOff aria-hidden="true" size={15} />
-              Vô hiệu hóa
-            </button>
-          )}
-          <Link
-            href={`/departments/${encodeURIComponent(department.id)}/edit`}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#397B8C] px-4 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(57,123,140,0.18)] transition-colors hover:bg-[#2F6878]"
-          >
-            <Pencil aria-hidden="true" size={15} />
-            Chỉnh sửa
-          </Link>
-          <Link
-            href="/departments"
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] shadow-[0_4px_12px_rgba(38,59,69,0.04)] transition-colors hover:bg-[#F1F5F6]"
-          >
-            <ArrowLeft aria-hidden="true" size={16} />
-            Quay lại danh sách
-          </Link>
-        </div>
-      </header>
+              <Pencil aria-hidden="true" size={15} />
+              Chỉnh sửa
+            </Link>
+            <Link
+              href="/departments"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] shadow-[0_4px_12px_rgba(38,59,69,0.04)] transition-colors hover:bg-[#F1F5F6]"
+            >
+              <ArrowLeft aria-hidden="true" size={16} />
+              Quay lại danh sách
+            </Link>
+          </>
+        }
+      />
 
-      <section className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-7">
-        <div className="flex items-center gap-3 border-b border-[#EDF2F2] pb-4">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-[#DDEFEA] text-[#397B8C]">
-            <ClipboardList aria-hidden="true" size={19} />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold text-[#263B45]">
-              Thông tin khoa/phòng
-            </h2>
-            <p className="mt-0.5 text-xs text-[#617780]">
-              Dữ liệu chi tiết từ hệ thống
-            </p>
-          </div>
-        </div>
-        <dl className="grid gap-x-8 gap-y-5 pt-5 sm:grid-cols-2 xl:grid-cols-3">
-          <InfoField label="Tên khoa/phòng" value={displayValue(department.name)} />
+      <FormSection
+        title="Thông tin khoa/phòng"
+        description="Dữ liệu chi tiết từ hệ thống"
+        icon={ClipboardList}
+      >
+        <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+          <InfoField
+            label="Tên khoa/phòng"
+            value={displayValue(department.name)}
+          />
           <InfoField
             label="Trạng thái"
             value={displayValue(department.status)}
@@ -521,27 +396,17 @@ export function DepartmentDetailPage({ id }: { id: string }) {
             className="sm:col-span-2 xl:col-span-3"
           />
         </dl>
-      </section>
+      </FormSection>
 
-      <section className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-7">
-        <div className="flex items-center gap-3 border-b border-[#EDF2F2] pb-4">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-[#E4EDF6] text-[#397B8C]">
-            <Building2 aria-hidden="true" size={19} />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold text-[#263B45]">
-              Cơ sở y tế trực thuộc
-            </h2>
-            <p className="mt-0.5 text-xs text-[#617780]">
-              Thông tin cơ sở được tra cứu theo Facility ID
-            </p>
-          </div>
-        </div>
-
+      <FormSection
+        title="Cơ sở y tế trực thuộc"
+        description="Thông tin cơ sở được tra cứu theo Facility ID"
+        icon={Building2}
+      >
         {facilityLoading ? (
           <div
             aria-label="Đang tải thông tin cơ sở"
-            className="grid gap-5 pt-5 sm:grid-cols-2"
+            className="grid gap-5 sm:grid-cols-2"
           >
             {Array.from({ length: 4 }, (_, index) => (
               <div key={index} className="space-y-2">
@@ -553,7 +418,7 @@ export function DepartmentDetailPage({ id }: { id: string }) {
         ) : facilityError ? (
           <div
             role="alert"
-            className="mt-5 flex flex-col gap-3 rounded-xl border border-[#f1d8d8] bg-[#fff8f8] p-4 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-3 rounded-xl border border-[#f1d8d8] bg-[#fff8f8] p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-2 text-sm text-[#9A5A5A]">
               <AlertCircle
@@ -578,7 +443,7 @@ export function DepartmentDetailPage({ id }: { id: string }) {
         ) : facilityMissing ? (
           <div
             role="status"
-            className="mt-5 flex items-start gap-2 rounded-xl border border-[#f0dfc8] bg-[#fffaf2] p-4 text-sm leading-6 text-[#866b45]"
+            className="flex items-start gap-2 rounded-xl border border-[#f0dfc8] bg-[#fffaf2] p-4 text-sm leading-6 text-[#866b45]"
           >
             <AlertCircle
               aria-hidden="true"
@@ -592,7 +457,7 @@ export function DepartmentDetailPage({ id }: { id: string }) {
             </p>
           </div>
         ) : facility ? (
-          <div className="pt-5">
+          <div>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F8FBFB] p-4">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#DDEFEA] text-[#397B8C]">
@@ -619,7 +484,10 @@ export function DepartmentDetailPage({ id }: { id: string }) {
                   size={17}
                   className="mt-0.5 shrink-0 text-[#397B8C]"
                 />
-                <InfoField label="Địa chỉ" value={displayValue(facility.address)} />
+                <InfoField
+                  label="Địa chỉ"
+                  value={displayValue(facility.address)}
+                />
               </div>
               <div className="flex min-w-0 items-start gap-3">
                 <Mail
@@ -627,7 +495,10 @@ export function DepartmentDetailPage({ id }: { id: string }) {
                   size={17}
                   className="mt-0.5 shrink-0 text-[#397B8C]"
                 />
-                <InfoField label="Email" value={displayValue(facility.email)} />
+                <InfoField
+                  label="Email"
+                  value={displayValue(facility.email)}
+                />
               </div>
               <div className="flex min-w-0 items-start gap-3">
                 <Phone
@@ -643,20 +514,30 @@ export function DepartmentDetailPage({ id }: { id: string }) {
             </dl>
           </div>
         ) : (
-          <div className="py-5 text-sm text-[#617780]">
+          <div className="text-sm text-[#617780]">
             Chưa có dữ liệu cơ sở để hiển thị.
           </div>
         )}
-      </section>
-      {deactivateDialogOpen && (
-        <DeactivateDialog
-          departmentName={department.name}
-          error={deactivateError}
-          loading={deactivateLoading}
-          onCancel={closeDeactivateDialog}
-          onConfirm={confirmDeactivate}
-        />
-      )}
-    </div>
+      </FormSection>
+      <ConfirmDialog
+        open={deactivateDialogOpen}
+        title="Vô hiệu hóa khoa/phòng?"
+        description={
+          <>
+            Bạn có chắc chắn muốn vô hiệu hóa khoa/phòng{" "}
+            <span className="font-semibold text-[#263B45]">
+              {department.name}
+            </span>{" "}
+            không? Sau khi vô hiệu hóa, khoa/phòng sẽ không còn xuất hiện
+            trong danh sách khoa/phòng đang hoạt động.
+          </>
+        }
+        error={deactivateError}
+        loading={deactivateLoading}
+        onCancel={closeDeactivateDialog}
+        onConfirm={confirmDeactivate}
+        confirmLabel="Xác nhận vô hiệu hóa"
+      />
+    </PageContainer>
   );
 }

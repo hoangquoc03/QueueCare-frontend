@@ -51,6 +51,30 @@ export function getOrganizations(request: OrganizationPageRequest) {
   );
 }
 
+export function getAllActiveOrganizations() {
+  const request = {
+    page: 0,
+    size: 100,
+    sort: "name,asc" as const,
+  };
+  return getOrganizations(request).then(async (firstResponse) => {
+    const firstPage = firstResponse.data;
+    if (firstPage.totalPages <= 1) {
+      return firstPage.content;
+    }
+
+    const remainingPages = await Promise.all(
+      Array.from({ length: firstPage.totalPages - 1 }, (_, index) =>
+        getOrganizations({ ...request, page: index + 1 }),
+      ),
+    );
+    return [
+      ...firstPage.content,
+      ...remainingPages.flatMap((response) => response.data.content),
+    ];
+  });
+}
+
 export function getOrganization(id: string) {
   return apiRequest<Organization>(
     `/api/organizations/${encodeURIComponent(id)}`,
@@ -70,6 +94,16 @@ export function updateOrganization(id: string, request: OrganizationRequest) {
     {
       method: "PUT",
       body: JSON.stringify(request),
+    },
+  );
+}
+
+export function deactivateOrganization(id: string) {
+  return apiRequest<Organization>(
+    `/api/organizations/${encodeURIComponent(id)}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status: "INACTIVE" }),
     },
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { RotateCcw, Search, SlidersHorizontal } from "lucide-react";
-import type { Facility } from "@/lib/api/departments-api";
+import { RotateCcw } from "lucide-react";
+import type { Facility } from "@/lib/api/facilities-api";
+import { FilterBar, SearchInput } from "@/components/shared";
 
 type DepartmentsFiltersProps = {
   keyword: string;
@@ -30,36 +31,17 @@ export function DepartmentsFilters({
   const hasFilters = Boolean(keyword || facilityId);
 
   return (
-    <section
+    <FilterBar
       aria-label="Tìm kiếm và lọc khoa/phòng"
-      className="rounded-2xl border border-[#DCE8E8] bg-white p-4 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-5"
     >
-      <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#263B45]">
-        <SlidersHorizontal
-          aria-hidden="true"
-          size={16}
-          className="text-[#397B8C]"
-        />
-        Tìm kiếm và bộ lọc
-      </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(240px,1.4fr)_minmax(220px,1fr)_auto]">
-        <label className="relative flex h-11 min-w-0 items-center">
-          <Search
-            aria-hidden="true"
-            size={17}
-            className="pointer-events-none absolute left-3 text-[#617780]"
-          />
-          <input
-            type="search"
-            aria-label="Tìm theo tên khoa/phòng"
-            maxLength={150}
-            placeholder="Tìm theo tên khoa/phòng..."
-            value={keyword}
-            onChange={(event) => onKeywordChange(event.target.value)}
-            className={`${fieldClassName} bg-[#F8FBFB] pl-9 pr-3 placeholder:text-[#82949A]`}
-          />
-        </label>
-
+        <SearchInput
+          label="Tìm theo tên khoa/phòng"
+          maxLength={150}
+          placeholder="Tìm theo tên khoa/phòng..."
+          value={keyword}
+          onChange={onKeywordChange}
+        />
         <label className="sr-only" htmlFor="department-facility-filter">
           Lọc theo cơ sở y tế
         </label>
@@ -80,7 +62,6 @@ export function DepartmentsFilters({
             </option>
           ))}
         </select>
-
         <button
           type="button"
           onClick={onReset}
@@ -96,6 +77,6 @@ export function DepartmentsFilters({
           Không tải được danh sách cơ sở để lọc: {facilityError}
         </p>
       )}
-    </section>
+    </FilterBar>
   );
 }

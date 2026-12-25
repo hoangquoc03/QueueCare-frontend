@@ -3,18 +3,69 @@ import { NextResponse } from "next/server";
 import { backendErrorResponse } from "@/lib/api/backend-response";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/api/auth-cookie-names";
 import { backendRequest } from "@/lib/api/backend-client";
-import type { FacilityPageResponse } from "@/lib/api/departments-api";
+import { validDepartmentRequestOrigin } from "@/lib/api/department-request";
+import { readFacilityRequest } from "@/lib/api/facility-request";
+import type {
+  Facility,
+  FacilityPageResponse,
+} from "@/lib/api/facilities-api";
+
+const FORWARDED_QUERY_PARAMETERS = [
+  "keyword",
+  "address",
+  "page",
+  "size",
+  "sort",
+] as const;
 
 export async function GET(request: Request) {
-  const search = new URL(request.url).search;
+  const incomingParameters = new URL(request.url).searchParams;
+  const forwardedParameters = new URLSearchParams();
+
+  for (const parameter of FORWARDED_QUERY_PARAMETERS) {
+    for (const value of incomingParameters.getAll(parameter)) {
+      forwardedParameters.append(parameter, value);
+    }
+  }
+
+  const query = forwardedParameters.toString();
+  const path = query ? `/api/v1/facilities?${query}` : "/api/v1/facilities";
   const accessToken = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
 
   try {
     const response = await backendRequest<FacilityPageResponse>(
-      `/api/v1/facilities${search}`,
+      path,
       { method: "GET", accessToken },
     );
     return NextResponse.json(response);
+  } catch (error) {
+    return backendErrorResponse(error);
+  }
+}
+
+export async function POST(request: Request) {
+  if (!validDepartmentRequestOrigin(request)) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Nguồn yêu cầu không hợp lệ.",
+        data: null,
+        errors: [],
+      },
+      { status: 403 },
+    );
+  }
+
+  try {
+    const body = await readFacilityRequest(request);
+    const accessToken = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
+    const response = await backendRequest<Facility>("/api/v1/facilities", {
+      method: "POST",
+      body,
+      accessToken,
+      expectedStatus: 201,
+    });
+    return NextResponse.json(response, { status: 201 });
   } catch (error) {
     return backendErrorResponse(error);
   }

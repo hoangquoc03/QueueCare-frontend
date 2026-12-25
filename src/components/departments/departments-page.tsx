@@ -2,15 +2,24 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, ChevronRight, Plus, RefreshCw } from "lucide-react";
+import { AlertCircle, Plus, RefreshCw } from "lucide-react";
 import { ApiClientError } from "@/lib/api/api-client";
 import {
-  getAllActiveFacilities,
+  Breadcrumb,
+  ErrorState,
+  LoadingState,
+  PageContainer,
+  PageHeader,
+} from "@/components/shared";
+import {
   getDepartments,
   type Department,
-  type Facility,
-  type PageResponse,
+  type DepartmentPageResponse,
 } from "@/lib/api/departments-api";
+import {
+  getAllActiveFacilities,
+  type Facility,
+} from "@/lib/api/facilities-api";
 import { DepartmentStats } from "@/components/departments/department-stats";
 import { DepartmentsFilters } from "@/components/departments/departments-filters";
 import { DepartmentsPagination } from "@/components/departments/departments-pagination";
@@ -117,7 +126,7 @@ export function DepartmentsPage() {
     })
       .then((response) => {
         if (!active) return;
-        const result: PageResponse<Department> = response.data;
+        const result: DepartmentPageResponse = response.data;
         if (result.totalPages > 0 && page >= result.totalPages) {
           setPage(result.totalPages - 1);
           return;
@@ -164,45 +173,29 @@ export function DepartmentsPage() {
   const resetDisabled = !keyword && !appliedKeyword && !facilityId;
 
   return (
-    <div className="space-y-5 pb-8">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex items-center gap-1.5 text-xs text-[#82949A]"
-      >
-        <Link
-          href="/dashboard"
-          className="transition-colors hover:text-[#397B8C]"
-        >
-          Dashboard
-        </Link>
-        <ChevronRight aria-hidden="true" size={13} />
-        <span>Quản trị hệ thống</span>
-        <ChevronRight aria-hidden="true" size={13} />
-        <span aria-current="page" className="font-medium text-[#397B8C]">
-          Khoa / Phòng ban
-        </span>
-      </nav>
+    <PageContainer>
+      <Breadcrumb
+        items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Quản trị hệ thống" },
+          { label: "Khoa / Phòng ban" },
+        ]}
+      />
 
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#397B8C]">
-            Quản trị hệ thống
-          </p>
-          <h1 className="text-[22px] font-semibold tracking-tight text-[#263B45] sm:text-[26px]">
-            Quản lý Khoa / Phòng ban
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-[#617780]">
-            Theo dõi các khoa/phòng đang hoạt động và cơ sở y tế trực thuộc.
-          </p>
-        </div>
-        <Link
-          href="/departments/new"
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#397B8C] px-4 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(57,123,140,0.18)] transition-colors hover:bg-[#2F6878] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#397B8C]"
-        >
-          <Plus aria-hidden="true" size={17} />
-          Thêm khoa/phòng
-        </Link>
-      </header>
+      <PageHeader
+        eyebrow="Quản trị hệ thống"
+        title="Quản lý Khoa / Phòng ban"
+        description="Theo dõi các khoa/phòng đang hoạt động và cơ sở y tế trực thuộc."
+        actions={
+          <Link
+            href="/departments/new"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#397B8C] px-4 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(57,123,140,0.18)] transition-colors hover:bg-[#2F6878] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#397B8C]"
+          >
+            <Plus aria-hidden="true" size={17} />
+            Thêm khoa/phòng
+          </Link>
+        }
+      />
 
       <DepartmentStats totalActive={totalActive} loading={statsLoading} />
       {statsError && (
@@ -273,30 +266,16 @@ export function DepartmentsPage() {
         </div>
 
         {listError ? (
-          <div
-            role="alert"
-            className="flex flex-col items-center border-t border-[#EDF2F2] px-5 py-12 text-center"
-          >
-            <span className="flex size-11 items-center justify-center rounded-full bg-[#fff0f1] text-[#d85f66]">
-              <AlertCircle aria-hidden="true" size={20} />
-            </span>
-            <h3 className="mt-3 text-sm font-semibold text-[#263B45]">
-              Không thể tải danh sách khoa/phòng
-            </h3>
-            <p className="mt-1 max-w-lg text-xs leading-5 text-[#617780]">
-              {listError}
-            </p>
-            <button
-              type="button"
-              onClick={retry}
-              className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-[#397B8C] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2F6878]"
-            >
-              <RefreshCw aria-hidden="true" size={14} />
-              Thử lại
-            </button>
-          </div>
+          <ErrorState
+            title="Không thể tải danh sách khoa/phòng"
+            description={listError}
+            onRetry={retry}
+            className="rounded-none border-x-0 border-b-0 border-t border-[#EDF2F2] shadow-none"
+          />
         ) : loading && departments.length === 0 ? (
-          <TableCardSkeleton />
+          <LoadingState label="Đang tải danh sách khoa/phòng...">
+            <TableCardSkeleton />
+          </LoadingState>
         ) : (
           <DepartmentsTable
             departments={departments}
@@ -334,6 +313,6 @@ export function DepartmentsPage() {
           tiếp theo.
         </p>
       )}
-    </div>
+    </PageContainer>
   );
 }

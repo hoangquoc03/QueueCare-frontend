@@ -1,8 +1,7 @@
 import { Building2 } from "lucide-react";
-import type {
-  Department,
-  Facility,
-} from "@/lib/api/departments-api";
+import type { Department } from "@/lib/api/departments-api";
+import type { Facility } from "@/lib/api/facilities-api";
+import { DataTable, EmptyState } from "@/components/shared";
 import { DepartmentStatusBadge } from "@/components/departments/department-status-badge";
 
 type DepartmentsTableProps = {
@@ -37,23 +36,6 @@ function TableSkeleton() {
   );
 }
 
-function EmptyDepartmentsState() {
-  return (
-    <div className="flex flex-col items-center px-6 py-14 text-center">
-      <span className="flex size-12 items-center justify-center rounded-full bg-[#E4EDF6] text-[#397B8C]">
-        <Building2 aria-hidden="true" size={21} />
-      </span>
-      <h3 className="mt-3 text-sm font-semibold text-[#263B45]">
-        Không tìm thấy khoa/phòng đang hoạt động
-      </h3>
-      <p className="mt-1 max-w-md text-xs leading-5 text-[#617780]">
-        Thử thay đổi từ khóa hoặc cơ sở y tế. Danh sách này chỉ bao gồm
-        khoa/phòng ACTIVE theo API backend.
-      </p>
-    </div>
-  );
-}
-
 export function DepartmentsTable({
   departments,
   facilitiesById,
@@ -62,8 +44,8 @@ export function DepartmentsTable({
   loading,
 }: DepartmentsTableProps) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[980px] border-collapse text-left">
+    <>
+      <DataTable tableClassName="min-w-[980px]">
         <thead>
           <tr className="border-y border-[#EDF2F2] bg-[#F8FBFB] text-[10px] font-semibold uppercase tracking-[0.07em] text-[#617780]">
             <th scope="col" className="w-16 px-3 py-3.5 sm:px-4">
@@ -153,8 +135,14 @@ export function DepartmentsTable({
             })}
           </tbody>
         ) : null}
-      </table>
-      {!loading && departments.length === 0 && <EmptyDepartmentsState />}
-    </div>
+      </DataTable>
+      {!loading && departments.length === 0 && (
+        <EmptyState
+          icon={Building2}
+          title="Không tìm thấy khoa/phòng đang hoạt động"
+          description="Thử thay đổi từ khóa hoặc cơ sở y tế. Danh sách này chỉ bao gồm khoa/phòng ACTIVE theo API backend."
+        />
+      )}
+    </>
   );
 }

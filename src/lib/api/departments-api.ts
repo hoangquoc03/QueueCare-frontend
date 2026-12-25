@@ -12,28 +12,20 @@ export type Department = {
   updatedAt: string;
 };
 
-export type Facility = {
-  id: string;
-  organizationId: string;
-  name: string;
-  address: string | null;
-  email: string | null;
-  phone: string | null;
-  status: "ACTIVE" | "INACTIVE";
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type PageResponse<T> = {
-  content: T[];
+export type DepartmentPageResponse = {
+  content: Department[];
   page: number;
   size: number;
   totalElements: number;
   totalPages: number;
 };
 
-export type DepartmentPageResponse = PageResponse<Department>;
-export type FacilityPageResponse = PageResponse<Facility>;
+export type DepartmentPageRequest = {
+  keyword?: string;
+  page: number;
+  size: number;
+  sort: "name,asc" | "name,desc";
+};
 
 export type DepartmentRequest = {
   facilityId: string;
@@ -41,14 +33,7 @@ export type DepartmentRequest = {
   description: string | null;
 };
 
-export type DiscoveryPageRequest = {
-  keyword?: string;
-  page: number;
-  size: number;
-  sort: "name,asc" | "name,desc";
-};
-
-function queryString(request: DiscoveryPageRequest) {
+function queryString(request: DepartmentPageRequest) {
   const params = new URLSearchParams({
     page: String(request.page),
     size: String(request.size),
@@ -61,7 +46,7 @@ function queryString(request: DiscoveryPageRequest) {
 }
 
 export function getDepartments(
-  request: DiscoveryPageRequest & { facilityId?: string },
+  request: DepartmentPageRequest & { facilityId?: string },
 ) {
   const query = queryString(request);
   const path = request.facilityId
@@ -100,34 +85,3 @@ export function deactivateDepartment(id: string) {
     },
   );
 }
-
-export function getFacilities(request: DiscoveryPageRequest) {
-  return apiRequest<FacilityPageResponse>(
-    `/api/facilities?${queryString(request)}`,
-  );
-}
-
-export function getAllActiveFacilities() {
-  const request = {
-    page: 0,
-    size: 100,
-    sort: "name,asc" as const,
-  };
-  return getFacilities(request).then(async (firstResponse) => {
-    const firstPage = firstResponse.data;
-    if (firstPage.totalPages <= 1) {
-      return firstPage.content;
-    }
-
-    const remainingPages = await Promise.all(
-      Array.from({ length: firstPage.totalPages - 1 }, (_, index) =>
-        getFacilities({ ...request, page: index + 1 }),
-      ),
-    );
-    return [
-      ...firstPage.content,
-      ...remainingPages.flatMap((response) => response.data.content),
-    ];
-  });
-}
-

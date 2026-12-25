@@ -7,19 +7,25 @@ import {
   AlertCircle,
   ArrowLeft,
   Building2,
-  ChevronRight,
   LoaderCircle,
   RefreshCw,
 } from "lucide-react";
 import { ApiClientError } from "@/lib/api/api-client";
 import {
+  Breadcrumb,
+  FormActions,
+  FormField,
+  FormSection,
+  PageContainer,
+  PageHeader,
+} from "@/components/shared";
+import {
   createDepartment,
-  getAllActiveFacilities,
-  type Facility,
 } from "@/lib/api/departments-api";
+import { getAllActiveFacilities, type Facility } from "@/lib/api/facilities-api";
 
 const fieldClassName =
-  "mt-1.5 h-11 w-full rounded-xl border border-[#DCE8E8] bg-[#F8FBFB] px-3 text-sm text-[#263B45] outline-none transition focus:border-[#397B8C] focus:bg-white focus:ring-2 focus:ring-[#397B8C]/10 disabled:cursor-not-allowed disabled:opacity-65";
+  "h-11 w-full rounded-xl border border-[#DCE8E8] bg-[#F8FBFB] px-3 text-sm text-[#263B45] outline-none transition focus:border-[#397B8C] focus:bg-white focus:ring-2 focus:ring-[#397B8C]/10 disabled:cursor-not-allowed disabled:opacity-65";
 
 type FieldErrors = Partial<Record<"facilityId" | "name" | "description", string>>;
 
@@ -191,235 +197,143 @@ export function CreateDepartmentPage() {
     noActiveFacilities;
 
   return (
-    <div className="space-y-5 pb-8">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-1.5 text-xs text-[#82949A]"
+    <PageContainer>
+      <Breadcrumb
+        items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Khoa phòng", href: "/departments" },
+          { label: "Tạo khoa/phòng" },
+        ]}
+      />
+
+      <PageHeader
+        eyebrow="Quản trị hệ thống"
+        title="Tạo khoa/phòng mới"
+        description="Chọn cơ sở y tế và nhập thông tin khoa/phòng cần tạo."
+        actions={
+          <Link
+            href="/departments"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] shadow-[0_4px_12px_rgba(38,59,69,0.04)] transition-colors hover:bg-[#F1F5F6] sm:self-auto"
+          >
+            <ArrowLeft aria-hidden="true" size={16} />
+            Quay lại danh sách
+          </Link>
+        }
+      />
+
+      <FormSection
+        title="Thông tin khoa/phòng"
+        description="Các trường có dấu * là bắt buộc"
+        icon={Building2}
+        contentClassName="!p-0"
       >
-        <Link
-          href="/dashboard"
-          className="transition-colors hover:text-[#397B8C]"
-        >
-          Dashboard
-        </Link>
-        <ChevronRight aria-hidden="true" size={13} />
-        <Link
-          href="/departments"
-          className="transition-colors hover:text-[#397B8C]"
-        >
-          Khoa phòng
-        </Link>
-        <ChevronRight aria-hidden="true" size={13} />
-        <span aria-current="page" className="font-medium text-[#397B8C]">
-          Tạo khoa/phòng
-        </span>
-      </nav>
-
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#397B8C]">
-            Quản trị hệ thống
-          </p>
-          <h1 className="text-[22px] font-semibold tracking-tight text-[#263B45] sm:text-[26px]">
-            Tạo khoa/phòng mới
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-[#617780]">
-            Chọn cơ sở y tế và nhập thông tin khoa/phòng cần tạo.
-          </p>
-        </div>
-        <Link
-          href="/departments"
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] shadow-[0_4px_12px_rgba(38,59,69,0.04)] transition-colors hover:bg-[#F1F5F6] sm:self-auto"
-        >
-          <ArrowLeft aria-hidden="true" size={16} />
-          Quay lại danh sách
-        </Link>
-      </header>
-
-      <section className="overflow-hidden rounded-2xl border border-[#DCE8E8] bg-white shadow-[0_8px_24px_rgba(38,59,69,0.05)]">
-        <div className="flex items-center gap-3 border-b border-[#EDF2F2] px-5 py-4 sm:px-7">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-[#DDEFEA] text-[#397B8C]">
-            <Building2 aria-hidden="true" size={19} />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold text-[#263B45]">
-              Thông tin khoa/phòng
-            </h2>
-            <p className="mt-0.5 text-xs text-[#617780]">
-              Các trường có dấu * là bắt buộc
-            </p>
-          </div>
-        </div>
-
         <form onSubmit={handleSubmit} noValidate>
           <div className="grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-7 sm:py-6">
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="department-facility"
-                className="text-xs font-semibold text-[#263B45]"
-              >
-                Cơ sở trực thuộc <span className="text-[#d85f66]">*</span>
-              </label>
-              <select
-                id="department-facility"
-                name="facilityId"
-                required
-                value={facilityId}
-                disabled={
-                  facilityLoading ||
-                  Boolean(facilityError) ||
-                  noActiveFacilities ||
-                  submitting
-                }
-                aria-invalid={Boolean(fieldErrors.facilityId)}
-                aria-describedby={
-                  fieldErrors.facilityId
-                    ? "department-facility-error"
-                    : undefined
-                }
-                onChange={(event) => {
-                  setFacilityId(event.target.value);
-                  updateField("facilityId");
-                }}
-                className={fieldClassName}
-              >
-                <option value="">
-                  {facilityLoading
-                    ? "Đang tải danh sách cơ sở..."
-                    : "Chọn cơ sở y tế"}
-                </option>
-                {facilities.map((facility) => (
-                  <option key={facility.id} value={facility.id}>
-                    {facility.name}
+            <FormField
+              id="department-facility"
+              label="Cơ sở trực thuộc"
+              required
+              error={fieldErrors.facilityId}
+              className="sm:col-span-2"
+            >
+              {(controlProps) => (
+                <select
+                  {...controlProps}
+                  name="facilityId"
+                  value={facilityId}
+                  disabled={
+                    facilityLoading ||
+                    Boolean(facilityError) ||
+                    noActiveFacilities ||
+                    submitting
+                  }
+                  onChange={(event) => {
+                    setFacilityId(event.target.value);
+                    updateField("facilityId");
+                  }}
+                  className={fieldClassName}
+                >
+                  <option value="">
+                    {facilityLoading
+                      ? "Đang tải danh sách cơ sở..."
+                      : "Chọn cơ sở y tế"}
                   </option>
-                ))}
-              </select>
-              {facilityLoading && (
-                <p role="status" className="mt-2 text-xs text-[#617780]">
-                  Đang tải danh sách cơ sở y tế...
-                </p>
+                  {facilities.map((facility) => (
+                    <option key={facility.id} value={facility.id}>
+                      {facility.name}
+                    </option>
+                  ))}
+                </select>
               )}
-              {facilityError && (
-                <div
-                  role="alert"
-                  className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#f1d8d8] bg-[#fff8f8] px-3 py-2.5 text-xs text-[#9A5A5A]"
-                >
-                  <span>{facilityError}</span>
-                  <button
-                    type="button"
-                    onClick={retryFacilities}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e8caca] bg-white px-2.5 font-semibold hover:bg-[#fff0f1]"
-                  >
-                    <RefreshCw aria-hidden="true" size={13} />
-                    Thử lại
-                  </button>
-                </div>
-              )}
-              {noActiveFacilities && (
-                <p role="status" className="mt-2 text-xs text-[#9A5A44]">
-                  Hiện không có cơ sở ACTIVE để tạo khoa/phòng.
-                </p>
-              )}
-              {fieldErrors.facilityId && (
-                <p
-                  id="department-facility-error"
-                  role="alert"
-                  className="mt-1.5 text-xs font-medium text-[#d85f66]"
-                >
-                  {fieldErrors.facilityId}
-                </p>
-              )}
-            </div>
-
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="department-name"
-                className="text-xs font-semibold text-[#263B45]"
+            </FormField>
+            {facilityLoading && (
+              <p role="status" className="-mt-4 text-xs text-[#617780] sm:col-span-2">
+                Đang tải danh sách cơ sở y tế...
+              </p>
+            )}
+            {facilityError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#f1d8d8] bg-[#fff8f8] px-3 py-2.5 text-xs text-[#9A5A5A] sm:col-span-2"
               >
-                Tên khoa/phòng <span className="text-[#d85f66]">*</span>
-              </label>
-              <input
-                id="department-name"
-                name="name"
-                type="text"
-                required
-                maxLength={150}
-                value={name}
-                disabled={submitting}
-                placeholder="Nhập tên khoa/phòng"
-                aria-invalid={Boolean(fieldErrors.name)}
-                aria-describedby={
-                  fieldErrors.name ? "department-name-error" : undefined
-                }
-                onChange={(event) => {
-                  setName(event.target.value);
-                  updateField("name");
-                }}
-                className={fieldClassName}
-              />
-              <div className="mt-1.5 flex items-start justify-between gap-3">
-                {fieldErrors.name ? (
-                  <p
-                    id="department-name-error"
-                    role="alert"
-                    className="text-xs font-medium text-[#d85f66]"
-                  >
-                    {fieldErrors.name}
-                  </p>
-                ) : (
-                  <span />
-                )}
+                <span>{facilityError}</span>
+                <button
+                  type="button"
+                  onClick={retryFacilities}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e8caca] bg-white px-2.5 font-semibold hover:bg-[#fff0f1]"
+                >
+                  <RefreshCw aria-hidden="true" size={13} />
+                  Thử lại
+                </button>
+              </div>
+            )}
+            {noActiveFacilities && (
+              <p role="status" className="-mt-4 text-xs text-[#9A5A44] sm:col-span-2">
+                Hiện không có cơ sở ACTIVE để tạo khoa/phòng.
+              </p>
+            )}
+
+            <FormField
+              id="department-name"
+              label="Tên khoa/phòng"
+              required
+              error={fieldErrors.name}
+              helperText={
                 <span
-                  className={`shrink-0 text-[11px] ${
+                  className={`block text-right text-[11px] ${
                     name.length > 150 ? "text-[#d85f66]" : "text-[#82949A]"
                   }`}
                 >
                   {name.length}/150
                 </span>
-              </div>
-            </div>
+              }
+              className="sm:col-span-2"
+            >
+              {(controlProps) => (
+                <input
+                  {...controlProps}
+                  name="name"
+                  type="text"
+                  maxLength={150}
+                  value={name}
+                  disabled={submitting}
+                  placeholder="Nhập tên khoa/phòng"
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    updateField("name");
+                  }}
+                  className={fieldClassName}
+                />
+              )}
+            </FormField>
 
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="department-description"
-                className="text-xs font-semibold text-[#263B45]"
-              >
-                Mô tả
-              </label>
-              <textarea
-                id="department-description"
-                name="description"
-                maxLength={500}
-                rows={5}
-                value={description}
-                disabled={submitting}
-                placeholder="Mô tả ngắn về chức năng của khoa/phòng"
-                aria-invalid={Boolean(fieldErrors.description)}
-                aria-describedby={
-                  fieldErrors.description
-                    ? "department-description-error"
-                    : undefined
-                }
-                onChange={(event) => {
-                  setDescription(event.target.value);
-                  updateField("description");
-                }}
-                className={`${fieldClassName} h-auto min-h-28 resize-y py-3 leading-6`}
-              />
-              <div className="mt-1.5 flex items-start justify-between gap-3">
-                {fieldErrors.description ? (
-                  <p
-                    id="department-description-error"
-                    role="alert"
-                    className="text-xs font-medium text-[#d85f66]"
-                  >
-                    {fieldErrors.description}
-                  </p>
-                ) : (
-                  <span />
-                )}
+            <FormField
+              id="department-description"
+              label="Mô tả"
+              error={fieldErrors.description}
+              helperText={
                 <span
-                  className={`shrink-0 text-[11px] ${
+                  className={`block text-right text-[11px] ${
                     description.length > 500
                       ? "text-[#d85f66]"
                       : "text-[#82949A]"
@@ -427,8 +341,26 @@ export function CreateDepartmentPage() {
                 >
                   {description.length}/500
                 </span>
-              </div>
-            </div>
+              }
+              className="sm:col-span-2"
+            >
+              {(controlProps) => (
+                <textarea
+                  {...controlProps}
+                  name="description"
+                  maxLength={500}
+                  rows={5}
+                  value={description}
+                  disabled={submitting}
+                  placeholder="Mô tả ngắn về chức năng của khoa/phòng"
+                  onChange={(event) => {
+                    setDescription(event.target.value);
+                    updateField("description");
+                  }}
+                  className={`${fieldClassName} h-auto min-h-28 resize-y py-3 leading-6`}
+                />
+              )}
+            </FormField>
 
             {submitError && (
               <div
@@ -445,7 +377,7 @@ export function CreateDepartmentPage() {
             )}
           </div>
 
-          <div className="flex flex-col-reverse gap-2 border-t border-[#EDF2F2] bg-[#F8FBFB] px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
+          <FormActions className="bg-[#F8FBFB]">
             <button
               type="button"
               disabled={submitting}
@@ -472,9 +404,9 @@ export function CreateDepartmentPage() {
                 "Tạo khoa/phòng"
               )}
             </button>
-          </div>
+          </FormActions>
         </form>
-      </section>
-    </div>
+      </FormSection>
+    </PageContainer>
   );
 }

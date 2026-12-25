@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Building2, Eye } from "lucide-react";
 import type { Organization } from "@/lib/api/organizations-api";
+import { DataTable, EmptyState, StatusBadge } from "@/components/shared";
 
 type OrganizationsTableProps = {
   organizations: Organization[];
@@ -37,26 +38,6 @@ function TableSkeleton() {
   );
 }
 
-function EmptyOrganizationsState({ keyword }: { keyword: string }) {
-  return (
-    <div className="flex flex-col items-center px-6 py-14 text-center">
-      <span className="flex size-12 items-center justify-center rounded-full bg-[#E4EDF6] text-[#397B8C]">
-        <Building2 aria-hidden="true" size={21} />
-      </span>
-      <h3 className="mt-3 text-sm font-semibold text-[#263B45]">
-        {keyword
-          ? "Không tìm thấy tổ chức phù hợp"
-          : "Chưa có tổ chức đang hoạt động"}
-      </h3>
-      <p className="mt-1 max-w-md text-xs leading-5 text-[#617780]">
-        {keyword
-          ? "Thử thay đổi từ khóa tìm kiếm."
-          : "Danh sách này hiển thị các tổ chức ACTIVE theo dữ liệu Backend."}
-      </p>
-    </div>
-  );
-}
-
 export function OrganizationsTable({
   organizations,
   page,
@@ -65,8 +46,8 @@ export function OrganizationsTable({
   keyword,
 }: OrganizationsTableProps) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[820px] border-collapse text-left">
+    <>
+      <DataTable tableClassName="min-w-[820px]">
         <thead>
           <tr className="border-y border-[#EDF2F2] bg-[#F8FBFB] text-[10px] font-semibold uppercase tracking-[0.07em] text-[#617780]">
             <th scope="col" className="w-16 px-3 py-3.5 sm:px-4">
@@ -122,17 +103,7 @@ export function OrganizationsTable({
                   {organization.phone || "—"}
                 </td>
                 <td className="px-3 py-4 sm:px-4">
-                  <span
-                    className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                      organization.status === "ACTIVE"
-                        ? "bg-[#eaf7f0] text-[#298c63]"
-                        : "bg-[#fff0f1] text-[#d85f66]"
-                    }`}
-                  >
-                    {organization.status === "ACTIVE"
-                      ? "Đang hoạt động"
-                      : "Ngừng hoạt động"}
-                  </span>
+                  <StatusBadge status={organization.status} />
                 </td>
                 <td className="whitespace-nowrap px-3 py-4 text-[#617780] sm:px-4">
                   {formatDate(organization.createdAt)}
@@ -151,10 +122,22 @@ export function OrganizationsTable({
             ))}
           </tbody>
         ) : null}
-      </table>
+      </DataTable>
       {!loading && organizations.length === 0 && (
-        <EmptyOrganizationsState keyword={keyword} />
+        <EmptyState
+          icon={Building2}
+          title={
+            keyword
+              ? "Không tìm thấy tổ chức phù hợp"
+              : "Chưa có tổ chức đang hoạt động"
+          }
+          description={
+            keyword
+              ? "Thử thay đổi từ khóa tìm kiếm."
+              : "Danh sách này hiển thị các tổ chức ACTIVE theo dữ liệu Backend."
+          }
+        />
       )}
-    </div>
+    </>
   );
 }

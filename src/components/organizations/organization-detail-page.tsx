@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
   Building2,
-  ChevronRight,
+  CircleOff,
   Mail,
   Pencil,
   Phone,
@@ -14,6 +15,17 @@ import {
 } from "lucide-react";
 import { ApiClientError } from "@/lib/api/api-client";
 import {
+  Breadcrumb,
+  ConfirmDialog,
+  ErrorState,
+  FormSection,
+  LoadingState,
+  PageContainer,
+  PageHeader,
+  StatusBadge,
+} from "@/components/shared";
+import {
+  deactivateOrganization,
   getOrganization,
   type Organization,
 } from "@/lib/api/organizations-api";
@@ -57,50 +69,25 @@ function displayValue(value: string | null | undefined) {
 
 function DetailSkeleton() {
   return (
-    <div className="space-y-5" aria-label="Đang tải chi tiết tổ chức">
-      <div className="h-4 w-72 max-w-full animate-pulse rounded bg-[#DDEFEA]" />
-      <section className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-7">
-        <div className="h-4 w-32 animate-pulse rounded bg-[#E4EDF6]" />
-        <div className="mt-3 h-8 w-72 max-w-full animate-pulse rounded bg-[#DDEFEA]" />
-        <div className="mt-7 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 7 }, (_, index) => (
-            <div key={index} className="space-y-2">
-              <div className="h-3 w-24 animate-pulse rounded bg-[#E4EDF6]" />
-              <div className="h-4 w-full animate-pulse rounded bg-[#DDEFEA]" />
+    <PageContainer>
+      <LoadingState label="Đang tải chi tiết tổ chức...">
+        <div className="space-y-5">
+          <div className="h-4 w-72 max-w-full animate-pulse rounded bg-[#DDEFEA]" />
+          <section className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-7">
+            <div className="h-4 w-32 animate-pulse rounded bg-[#E4EDF6]" />
+            <div className="mt-3 h-8 w-72 max-w-full animate-pulse rounded bg-[#DDEFEA]" />
+            <div className="mt-7 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 7 }, (_, index) => (
+                <div key={index} className="space-y-2">
+                  <div className="h-3 w-24 animate-pulse rounded bg-[#E4EDF6]" />
+                  <div className="h-4 w-full animate-pulse rounded bg-[#DDEFEA]" />
+                </div>
+              ))}
             </div>
-          ))}
+          </section>
         </div>
-      </section>
-    </div>
-  );
-}
-
-function Breadcrumbs() {
-  return (
-    <nav
-      aria-label="Breadcrumb"
-      className="flex flex-wrap items-center gap-1.5 text-xs text-[#82949A]"
-    >
-      <Link
-        href="/dashboard"
-        className="transition-colors hover:text-[#397B8C]"
-      >
-        Dashboard
-      </Link>
-      <ChevronRight aria-hidden="true" size={13} />
-      <span>Quản trị hệ thống</span>
-      <ChevronRight aria-hidden="true" size={13} />
-      <Link
-        href="/organizations"
-        className="transition-colors hover:text-[#397B8C]"
-      >
-        Tổ chức
-      </Link>
-      <ChevronRight aria-hidden="true" size={13} />
-      <span aria-current="page" className="font-medium text-[#397B8C]">
-        Chi tiết tổ chức
-      </span>
-    </nav>
+      </LoadingState>
+    </PageContainer>
   );
 }
 
@@ -132,24 +119,36 @@ function RequestError({
   notFound: boolean;
   onRetry: () => void;
 }) {
+  if (!notFound) {
+    return (
+      <ErrorState
+        title="Không thể tải chi tiết tổ chức"
+        description={message}
+        onRetry={onRetry}
+        retryLabel="Thử tải lại"
+        actions={
+          <Link
+            href="/organizations"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] transition-colors hover:bg-[#F1F5F6]"
+          >
+            <ArrowLeft aria-hidden="true" size={15} />
+            Quay lại danh sách
+          </Link>
+        }
+      />
+    );
+  }
+
   return (
     <section
-      role={notFound ? "status" : "alert"}
+      role="status"
       className="flex flex-col items-center rounded-2xl border border-[#DCE8E8] bg-white px-5 py-12 text-center shadow-[0_8px_24px_rgba(38,59,69,0.05)]"
     >
-      <span
-        className={`flex size-12 items-center justify-center rounded-full ${
-          notFound
-            ? "bg-[#E4EDF6] text-[#397B8C]"
-            : "bg-[#fff0f1] text-[#d85f66]"
-        }`}
-      >
+      <span className="flex size-12 items-center justify-center rounded-full bg-[#E4EDF6] text-[#397B8C]">
         <AlertCircle aria-hidden="true" size={21} />
       </span>
       <h2 className="mt-3 text-base font-semibold text-[#263B45]">
-        {notFound
-          ? "Không tìm thấy tổ chức"
-          : "Không thể tải chi tiết tổ chức"}
+        Không tìm thấy tổ chức
       </h2>
       <p className="mt-1 max-w-lg text-sm leading-6 text-[#617780]">
         {message}
@@ -175,12 +174,39 @@ function RequestError({
   );
 }
 
+function deactivateErrorMessage(error: unknown) {
+  if (!(error instanceof ApiClientError)) {
+    return "Đã xảy ra lỗi khi vô hiệu hóa tổ chức. Vui lòng thử lại.";
+  }
+  if (error.status === 400) {
+    return "Yêu cầu vô hiệu hóa không hợp lệ.";
+  }
+  if (error.status === 401) {
+    return "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+  }
+  if (error.status === 403) {
+    return "Bạn không có quyền vô hiệu hóa tổ chức.";
+  }
+  if (error.status === 404) {
+    return "Không tìm thấy tổ chức cần vô hiệu hóa.";
+  }
+  if (error.status >= 500) {
+    return "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.";
+  }
+  return error.message;
+}
+
 export function OrganizationDetailPage({ id }: { id: string }) {
+  const router = useRouter();
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
   const [retryKey, setRetryKey] = useState(0);
+  const [deactivateDialogOpen, setDeactivateDialogOpen] = useState(false);
+  const [deactivateLoading, setDeactivateLoading] = useState(false);
+  const [deactivateError, setDeactivateError] = useState<string | null>(null);
+  const deactivateGuard = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -217,72 +243,128 @@ export function OrganizationDetailPage({ id }: { id: string }) {
     setRetryKey((current) => current + 1);
   }
 
+  function openDeactivateDialog() {
+    setDeactivateError(null);
+    setDeactivateDialogOpen(true);
+  }
+
+  function closeDeactivateDialog() {
+    if (deactivateGuard.current) return;
+    setDeactivateDialogOpen(false);
+    setDeactivateError(null);
+  }
+
+  async function confirmDeactivate() {
+    if (
+      deactivateGuard.current ||
+      !organization ||
+      organization.status !== "ACTIVE"
+    ) {
+      return;
+    }
+
+    deactivateGuard.current = true;
+    setDeactivateLoading(true);
+    setDeactivateError(null);
+    try {
+      await deactivateOrganization(organization.id);
+      setDeactivateDialogOpen(false);
+      router.push("/organizations?notice=organization-deactivated");
+      router.refresh();
+    } catch (error) {
+      setDeactivateError(deactivateErrorMessage(error));
+    } finally {
+      deactivateGuard.current = false;
+      setDeactivateLoading(false);
+    }
+  }
+
   if (loading) {
     return <DetailSkeleton />;
   }
 
   if (!organization || error) {
     return (
-      <div className="space-y-5">
-        <Breadcrumbs />
-        <RequestError message={error ?? "Không tìm thấy tổ chức."} notFound={notFound} onRetry={retry} />
-      </div>
+      <PageContainer>
+        <Breadcrumb
+          items={[
+            { label: "Dashboard", href: "/dashboard" },
+            { label: "Quản trị hệ thống" },
+            { label: "Tổ chức", href: "/organizations" },
+            { label: "Chi tiết tổ chức" },
+          ]}
+        />
+        <RequestError
+          message={error ?? "Không tìm thấy tổ chức."}
+          notFound={notFound}
+          onRetry={retry}
+        />
+      </PageContainer>
     );
   }
 
   return (
-    <div className="space-y-5 pb-8">
-      <Breadcrumbs />
+    <PageContainer>
+      <Breadcrumb
+        items={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Quản trị hệ thống" },
+          { label: "Tổ chức", href: "/organizations" },
+          { label: "Chi tiết tổ chức" },
+        ]}
+      />
 
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#397B8C]">
-            Thông tin tổ chức
-          </p>
-          <h1 className="text-[22px] font-semibold tracking-tight text-[#263B45] sm:text-[26px]">
-            Chi tiết tổ chức
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <h2 className="break-words text-base font-semibold text-[#285766]">
+      <PageHeader
+        eyebrow="Thông tin tổ chức"
+        title="Chi tiết tổ chức"
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="break-words text-base font-semibold text-[#285766]">
               {organization.name}
-            </h2>
-            <span className="inline-flex whitespace-nowrap rounded-full bg-[#eaf7f0] px-2.5 py-1 text-[11px] font-semibold text-[#298c63]">
-              Đang hoạt động · {organization.status}
             </span>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
-          <Link
-            href={`/organizations/${encodeURIComponent(organization.id)}/edit`}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#397B8C] px-4 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(57,123,140,0.18)] transition-colors hover:bg-[#2F6878]"
-          >
-            <Pencil aria-hidden="true" size={15} />
-            Chỉnh sửa
-          </Link>
-          <Link
-            href="/organizations"
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] shadow-[0_4px_12px_rgba(38,59,69,0.04)] transition-colors hover:bg-[#F1F5F6]"
-          >
-            <ArrowLeft aria-hidden="true" size={16} />
-            Quay lại danh sách
-          </Link>
-        </div>
-      </header>
-
-      <section className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-[0_8px_24px_rgba(38,59,69,0.05)] sm:p-7">
-        <div className="flex items-center gap-3 border-b border-[#EDF2F2] pb-4">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-[#DDEFEA] text-[#397B8C]">
-            <Building2 aria-hidden="true" size={19} />
+            <StatusBadge
+              status={organization.status}
+              activeLabel={`Đang hoạt động · ${organization.status}`}
+              inactiveLabel={`Ngừng hoạt động · ${organization.status}`}
+            />
           </span>
-          <div>
-            <h2 className="text-sm font-semibold text-[#263B45]">
-              Thông tin tổ chức
-            </h2>
-            <p className="mt-0.5 text-xs text-[#617780]">
-              Dữ liệu chi tiết từ hệ thống
-            </p>
-          </div>
-        </div>
+        }
+        actions={
+          <>
+            {organization.status === "ACTIVE" && (
+              <button
+                type="button"
+                onClick={openDeactivateDialog}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#efd2c7] bg-[#fff8f4] px-4 text-sm font-semibold text-[#A64F3A] transition-colors hover:bg-[#ffede4]"
+              >
+                <CircleOff aria-hidden="true" size={15} />
+                Vô hiệu hóa
+              </button>
+            )}
+            <Link
+              href={`/organizations/${encodeURIComponent(organization.id)}/edit`}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#397B8C] px-4 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(57,123,140,0.18)] transition-colors hover:bg-[#2F6878]"
+            >
+              <Pencil aria-hidden="true" size={15} />
+              Chỉnh sửa
+            </Link>
+            <Link
+              href="/organizations"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#DCE8E8] bg-white px-4 text-sm font-semibold text-[#397B8C] shadow-[0_4px_12px_rgba(38,59,69,0.04)] transition-colors hover:bg-[#F1F5F6]"
+            >
+              <ArrowLeft aria-hidden="true" size={16} />
+              Quay lại danh sách
+            </Link>
+          </>
+        }
+      />
+
+      <FormSection
+        title="Thông tin tổ chức"
+        description="Dữ liệu chi tiết từ hệ thống"
+        icon={Building2}
+        contentClassName="!px-5 !pt-0 !pb-5 sm:!px-7 sm:!pb-7"
+      >
         <dl className="grid gap-x-8 gap-y-5 pt-5 sm:grid-cols-2 xl:grid-cols-3">
           <InfoField
             label="Tên tổ chức"
@@ -318,7 +400,26 @@ export function OrganizationDetailPage({ id }: { id: string }) {
             value={formatDate(organization.updatedAt)}
           />
         </dl>
-      </section>
-    </div>
+      </FormSection>
+      <ConfirmDialog
+        open={deactivateDialogOpen}
+        title="Vô hiệu hóa tổ chức?"
+        description={
+          <>
+            Bạn có chắc chắn muốn vô hiệu hóa tổ chức{" "}
+            <span className="font-semibold text-[#263B45]">
+              {organization.name}
+            </span>{" "}
+            không? Sau khi vô hiệu hóa, tổ chức sẽ không còn xuất hiện trong
+            danh sách tổ chức đang hoạt động.
+          </>
+        }
+        error={deactivateError}
+        loading={deactivateLoading}
+        onCancel={closeDeactivateDialog}
+        onConfirm={confirmDeactivate}
+        confirmLabel="Xác nhận vô hiệu hóa"
+      />
+    </PageContainer>
   );
 }
