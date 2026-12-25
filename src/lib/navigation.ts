@@ -1,0 +1,16 @@
+export const routeLabels: Readonly<Record<string, string>> = {
+  dashboard: "Dashboard",
+  organizations: "Tổ chức",
+  facilities: "Cơ sở y tế",
+  departments: "Khoa / Phòng ban",
+  users: "Người dùng",
+  patients: "Bệnh nhân",
+  services: "Danh mục dịch vụ",
+  doctors: "Bác sĩ & Nhân viên",
+  schedules: "Lịch khám",
+  appointments: "Lịch hẹn",
+  queues: "Tiếp nhận & Hàng đợi",
+  payments: "Thanh toán",
+  reports: "Báo cáo",
+  settings: "Cài đặt",
+};

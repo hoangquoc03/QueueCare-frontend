@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f3f5f9;
+  --foreground: #252a3a;
+  --primary: #6478e8;
+  --secondary: #9299a8;
+  --patient-background: #f1f5f6;
+  --patient-surface: #ffffff;
+  --patient-primary: #397b8c;
+  --patient-primary-hover: #2f6878;
+  --patient-deep-teal: #285766;
+  --patient-mint: #ddefea;
+  --patient-soft-blue: #e4edf6;
+  --patient-warm: #d9a86c;
+  --patient-text: #263b45;
+  --patient-secondary-text: #617780;
+  --patient-form-label: #405b65;
+  --patient-placeholder: #82949a;
+  --patient-border: #dce8e8;
+  --patient-success: #4d947b;
+  --patient-warning: #c28a42;
+  --patient-danger: #c76e72;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@layer components {
+  .patient-soft-raised {
+    border: 1px solid var(--patient-border);
+    background: var(--patient-surface);
+    box-shadow:
+      7px 7px 18px rgba(164, 183, 187, 0.24),
+      -7px -7px 18px rgba(255, 255, 255, 0.92);
+  }
+
+  .patient-soft-raised-sm {
+    border: 1px solid var(--patient-border);
+    background: var(--patient-surface);
+    box-shadow:
+      4px 4px 11px rgba(164, 183, 187, 0.21),
+      -4px -4px 11px rgba(255, 255, 255, 0.88);
+  }
+
+  .patient-soft-inset {
+    border: 1px solid var(--patient-border);
+    background: #f8fbfb;
+    box-shadow:
+      inset 3px 3px 7px rgba(164, 183, 187, 0.24),
+      inset -3px -3px 7px rgba(255, 255, 255, 0.96);
+  }
+
+  .patient-soft-floating {
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    background: #f5f7f7;
+    box-shadow:
+      12px 14px 32px rgba(129, 148, 153, 0.2),
+      -5px -5px 14px rgba(255, 255, 255, 0.86);
+  }
+
+  .patient-soft-hover {
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .patient-soft-hover:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      9px 10px 22px rgba(176, 190, 194, 0.42),
+      -7px -7px 18px rgba(255, 255, 255, 0.94);
+  }
+
+  .patient-soft-press:active {
+    box-shadow:
+      inset 2px 2px 5px rgba(176, 190, 194, 0.42),
+      inset -2px -2px 5px rgba(255, 255, 255, 0.88);
+    transform: translateY(1px);
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
